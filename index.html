@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Langues A2">
+  <meta name="description" content="Programme Francais & English A2 - 6 mois">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <title>Programme Langues A2</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #080d1a; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+    #root { min-height: 100vh; }
+    #root > div { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    #install-banner {
+      display: none; position: fixed; bottom: 1.2rem; left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white; border: none; border-radius: 9999px;
+      padding: 0.7rem 1.5rem; font-size: 0.85rem; font-weight: 700;
+      cursor: pointer; z-index: 999;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.5);
+      white-space: nowrap; gap: 0.5rem; align-items: center;
+    }
+    #install-banner.visible { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <button id="install-banner">📲 Installer l'application</button>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+
+
+const DURATIONS = {
+  fr: { grammaire: 35, vocabulaire: 30, lecture: 25, ecoute: 30, expression: 25, oral: 35 },
+  en: { grammar: 25, vocabulary: 20, reading: 20, listening: 25, writing: 15, speaking: 15 },
+};
+
+const LESSONS_FR = [
+  { grammaire:"Les pronoms personnels sujets", vocabulaire:"La famille : père, mère, frère...", lecture:"Texte : Ma famille", ecoute:"Dialogue : se présenter", expression:"Écrire sa présentation", oral:"Se présenter à voix haute" },
+  { grammaire:"Le présent des verbes réguliers", vocabulaire:"Les activités quotidiennes", lecture:"Texte : Ma journée type", ecoute:"Interview : la routine", expression:"Décrire sa journée", oral:"Parler de sa routine" },
+  { grammaire:"Les articles partitifs (du, de la, des)", vocabulaire:"Les aliments & les boissons", lecture:"Menu d'un restaurant", ecoute:"Commande au restaurant", expression:"Écrire une liste de courses", oral:"Commander au restaurant" },
+  { grammaire:"Les prépositions de lieu", vocabulaire:"Les lieux en ville", lecture:"Plan & description d'une ville", ecoute:"Demander son chemin", expression:"Décrire un trajet", oral:"Donner des directions" },
+  { grammaire:"Les adjectifs démonstratifs (ce, cet, cette)", vocabulaire:"Les vêtements & les prix", lecture:"Publicité : soldes d'été", ecoute:"Dialogue en boutique", expression:"Écrire un email d'achat", oral:"Négocier un prix" },
+  { grammaire:"Le futur proche (aller + infinitif)", vocabulaire:"Les professions & le bureau", lecture:"CV simple en français", ecoute:"Entretien d'embauche", expression:"Rédiger un CV court", oral:"Parler de son métier" },
+  { grammaire:"Les verbes pronominaux", vocabulaire:"Les sports & les hobbies", lecture:"Article : activités du week-end", ecoute:"Interview sportive", expression:"Écrire sur ses loisirs", oral:"Parler de ses passions" },
+  { grammaire:"Le verbe 'avoir mal à'", vocabulaire:"Le corps humain & les symptômes", lecture:"Fiche médicale simple", ecoute:"Consultation chez le médecin", expression:"Décrire ses symptômes", oral:"Jouer le rôle du patient" },
+  { grammaire:"Le passé composé (avoir)", vocabulaire:"L'hôtel & les transports", lecture:"Brochure touristique", ecoute:"Réservation d'hôtel", expression:"Écrire une carte postale", oral:"Raconter un voyage" },
+  { grammaire:"Le passé composé (être)", vocabulaire:"La météo & les saisons", lecture:"Bulletin météo", ecoute:"Prévisions météo à la radio", expression:"Décrire le temps qu'il fait", oral:"Parler de la météo" },
+  { grammaire:"L'imparfait — introduction", vocabulaire:"Les émotions & adjectifs", lecture:"Texte : une journée difficile", ecoute:"Témoignage émotionnel", expression:"Écrire sur une émotion", oral:"Exprimer ses sentiments" },
+  { grammaire:"Les pronoms COD (le, la, les)", vocabulaire:"L'informatique & les réseaux", lecture:"Article tech pour débutants", ecoute:"Tutoriel vidéo", expression:"Écrire un message électronique", oral:"Parler des réseaux sociaux" },
+  { grammaire:"Les pronoms COI (lui, leur)", vocabulaire:"Les pièces & les meubles", lecture:"Annonce immobilière", ecoute:"Description d'appartement", expression:"Décrire sa maison", oral:"Présenter son logement" },
+  { grammaire:"Le conditionnel présent — base", vocabulaire:"La nature & l'écologie", lecture:"Article : protéger la planète", ecoute:"Reportage environnemental", expression:"Écrire sur l'écologie", oral:"Débat : l'environnement" },
+  { grammaire:"Les pronoms relatifs (qui, que)", vocabulaire:"Les fêtes & célébrations", lecture:"Article : Noël en France", ecoute:"Reportage sur une fête", expression:"Inviter à une fête", oral:"Parler de ses traditions" },
+  { grammaire:"L'impératif affirmatif & négatif", vocabulaire:"La géographie & les pays", lecture:"Carte & légende géographique", ecoute:"GPS vocal en français", expression:"Écrire un itinéraire", oral:"Donner un itinéraire précis" },
+  { grammaire:"Révision : présent, futur proche, passé composé", vocabulaire:"Révision générale mois 1-2", lecture:"Texte récapitulatif", ecoute:"Exercice de révision", expression:"Mini-rédaction libre", oral:"Conversation de révision" },
+  { grammaire:"Le discours indirect (présent)", vocabulaire:"La presse & les médias", lecture:"Article de journal A2", ecoute:"Journal radio simplifié", expression:"Résumer un article", oral:"Donner son opinion sur l'actualité" },
+  { grammaire:"Les superlatifs (le plus, le moins)", vocabulaire:"L'art & la culture", lecture:"Guide de musée", ecoute:"Visite guidée audio", expression:"Décrire un tableau", oral:"Parler d'une œuvre d'art" },
+  { grammaire:"Les expressions de temps (depuis, pendant)", vocabulaire:"Les relations & la société", lecture:"Texte : amitié & famille", ecoute:"Dialogue entre amis", expression:"Écrire à un ami", oral:"Parler de ses relations" },
+  { grammaire:"Les quantités & les mesures", vocabulaire:"La cuisine & les ingrédients", lecture:"Recette simple en français", ecoute:"Émission culinaire", expression:"Écrire une recette", oral:"Expliquer comment cuisiner" },
+  { grammaire:"Le gérondif — introduction", vocabulaire:"L'aéroport & les voyages", lecture:"Billet d'avion & formalités", ecoute:"Annonces à l'aéroport", expression:"Remplir un formulaire", oral:"Voyage en avion : rôle-play" },
+  { grammaire:"Révision : imparfait, conditionnel, pronoms", vocabulaire:"Révision générale mois 3-4", lecture:"Texte récapitulatif", ecoute:"Exercice bilan", expression:"Lettre formelle courte", oral:"Conversation thématique" },
+  { grammaire:"Les connecteurs logiques (donc, car, mais)", vocabulaire:"Vocabulaire d'argumentation", lecture:"Texte argumentatif simple", ecoute:"Débat simplifié", expression:"Rédiger un paragraphe argumenté", oral:"Défendre un point de vue" },
+  { grammaire:"Le subjonctif présent — introduction", vocabulaire:"Verbes et expressions de nécessité", lecture:"Texte avec subjonctif", ecoute:"Exercice grammatical avancé", expression:"Phrases complexes", oral:"Utiliser les structures A2+ à l'oral" },
+  { grammaire:"Bilan grammatical complet A2", vocabulaire:"Les 500 mots essentiels A2", lecture:"Test de lecture A2", ecoute:"Compréhension orale A2 final", expression:"Rédaction finale : 150 mots", oral:"Simulation d'entretien B1" },
+];
+
+const LESSONS_EN = [
+  { grammar:"To be & To have — present", vocabulary:"Family members & adjectives", reading:"Text: My Family", listening:"Dialogue: Introductions", writing:"Write your introduction", speaking:"Introduce yourself aloud" },
+  { grammar:"Simple present — habits & routines", vocabulary:"Daily activities & time", reading:"Text: A typical day", listening:"Interview: daily routine", writing:"Describe your daily routine", speaking:"Talk about your habits" },
+  { grammar:"Countable & uncountable nouns", vocabulary:"Food, drinks & quantities", reading:"Restaurant menu", listening:"Ordering food", writing:"Write a shopping list", speaking:"Order at a restaurant" },
+  { grammar:"Prepositions of place & movement", vocabulary:"City places & directions", reading:"City map description", listening:"Asking for directions", writing:"Describe a route", speaking:"Give directions" },
+  { grammar:"This / That / These / Those", vocabulary:"Clothes, colours & prices", reading:"Shopping advertisement", listening:"Dialogue in a shop", writing:"Write a shopping email", speaking:"Describe what you want to buy" },
+  { grammar:"Going to — future plans", vocabulary:"Jobs, work & study", reading:"Simple CV in English", listening:"Job interview", writing:"Write a short CV", speaking:"Talk about your job" },
+  { grammar:"Present continuous", vocabulary:"Sports, hobbies & leisure", reading:"Article: weekend activities", listening:"Sports interview", writing:"Write about your hobbies", speaking:"Talk about your interests" },
+  { grammar:"Modal verbs: should / shouldn't", vocabulary:"Body parts & health", reading:"Simple medical form", listening:"Doctor's appointment", writing:"Describe symptoms", speaking:"Role-play at the doctor" },
+  { grammar:"Past simple — regular verbs", vocabulary:"Hotel, travel & tourism", reading:"Travel brochure", listening:"Hotel booking", writing:"Write a postcard", speaking:"Talk about a trip" },
+  { grammar:"Past simple — irregular verbs", vocabulary:"Weather & seasons", reading:"Weather forecast", listening:"Weather on the radio", writing:"Describe today's weather", speaking:"Talk about the weather" },
+  { grammar:"Past continuous — introduction", vocabulary:"Emotions & feelings", reading:"Text: a difficult day", listening:"Emotional testimony", writing:"Write about a feeling", speaking:"Express your emotions" },
+  { grammar:"Object pronouns (me, him, her...)", vocabulary:"Technology & social media", reading:"Tech article for beginners", listening:"Tutorial video", writing:"Write an email", speaking:"Talk about social media" },
+  { grammar:"There is / There are", vocabulary:"Rooms & furniture", reading:"Property advertisement", listening:"Flat description", writing:"Describe your home", speaking:"Present your home" },
+  { grammar:"Conditional (would + verb)", vocabulary:"Nature & environment", reading:"Article: protect the planet", listening:"Environmental report", writing:"Write about ecology", speaking:"Discuss the environment" },
+  { grammar:"Relative clauses: who / which", vocabulary:"Celebrations & traditions", reading:"Article: Christmas in the UK", listening:"Festival report", writing:"Write an invitation", speaking:"Talk about your traditions" },
+  { grammar:"Imperatives — giving orders/instructions", vocabulary:"Geography & countries", reading:"Map & legend", listening:"GPS audio directions", writing:"Write an itinerary", speaking:"Give a precise itinerary" },
+  { grammar:"Review: present, past, going to", vocabulary:"General review months 1-2", reading:"Revision text", listening:"Revision listening", writing:"Free short writing", speaking:"Revision conversation" },
+  { grammar:"Reported speech — present", vocabulary:"Media & press", reading:"Newspaper article A2", listening:"Simplified news radio", writing:"Summarise an article", speaking:"Give your opinion on the news" },
+  { grammar:"Superlatives (the most / the least)", vocabulary:"Art & culture", reading:"Museum guide", listening:"Audio museum tour", writing:"Describe a painting", speaking:"Talk about a work of art" },
+  { grammar:"For / Since / Ago", vocabulary:"Relationships & society", reading:"Text: friendship", listening:"Friends conversation", writing:"Write to a friend", speaking:"Talk about your relationships" },
+  { grammar:"How much / How many", vocabulary:"Cooking & ingredients", reading:"Simple recipe in English", listening:"Cooking show", writing:"Write a recipe", speaking:"Explain how to cook" },
+  { grammar:"Gerund as subject (-ing form)", vocabulary:"Airport & international travel", reading:"Boarding pass & forms", listening:"Airport announcements", writing:"Fill in a travel form", speaking:"Role-play: at the airport" },
+  { grammar:"Review: past, conditional, pronouns", vocabulary:"General review months 3-4", reading:"Revision text", listening:"Revision listening", writing:"Short formal letter", speaking:"Thematic conversation" },
+  { grammar:"Linking words (so, because, but, however)", vocabulary:"Argument vocabulary", reading:"Simple argumentative text", listening:"Simplified debate", writing:"Write an argued paragraph", speaking:"Defend a point of view" },
+  { grammar:"Present perfect — introduction", vocabulary:"Advanced A2 verbs", reading:"Text with present perfect", listening:"Advanced grammar exercise", writing:"Complex sentences", speaking:"Use A2+ structures orally" },
+  { grammar:"Complete A2 grammar review", vocabulary:"500 essential A2 words", reading:"A2 reading test", listening:"A2 final listening", writing:"Final writing: 120 words", speaking:"B1 interview simulation" },
+];
+
+const SKILLS = {
+  fr: [
+    { id: "grammaire",   label: "Grammaire",          icon: "📐", color: "#818cf8" },
+    { id: "vocabulaire", label: "Vocabulaire",         icon: "📖", color: "#34d399" },
+    { id: "lecture",     label: "Lecture",             icon: "📄", color: "#60a5fa" },
+    { id: "ecoute",      label: "Compréhension orale", icon: "🎧", color: "#f472b6" },
+    { id: "expression",  label: "Expression écrite",   icon: "✍️", color: "#fbbf24" },
+    { id: "oral",        label: "Expression orale",    icon: "🗣️", color: "#fb923c" },
+  ],
+  en: [
+    { id: "grammar",    label: "Grammar",    icon: "📐", color: "#818cf8" },
+    { id: "vocabulary", label: "Vocabulary", icon: "📖", color: "#34d399" },
+    { id: "reading",    label: "Reading",    icon: "📄", color: "#60a5fa" },
+    { id: "listening",  label: "Listening",  icon: "🎧", color: "#f472b6" },
+    { id: "writing",    label: "Writing",    icon: "✍️", color: "#fbbf24" },
+    { id: "speaking",   label: "Speaking",   icon: "🗣️", color: "#fb923c" },
+  ],
+};
+
+const WEEKLY_THEMES = [
+  { fr: "Se présenter & la famille",       en: "Introductions & Family" },
+  { fr: "La vie quotidienne",              en: "Daily Routines" },
+  { fr: "La nourriture & le restaurant",   en: "Food & Restaurants" },
+  { fr: "La ville & les transports",       en: "City & Transport" },
+  { fr: "Les achats & l'argent",           en: "Shopping & Money" },
+  { fr: "Le travail & les études",         en: "Work & Studies" },
+  { fr: "Les loisirs & le sport",          en: "Hobbies & Sports" },
+  { fr: "La santé & le corps",             en: "Health & Body" },
+  { fr: "Les voyages & l'hôtel",           en: "Travel & Hotel" },
+  { fr: "La météo & les saisons",          en: "Weather & Seasons" },
+  { fr: "Les émotions & les sentiments",   en: "Emotions & Feelings" },
+  { fr: "La technologie & Internet",       en: "Technology & Internet" },
+  { fr: "La maison & les meubles",         en: "Home & Furniture" },
+  { fr: "La nature & l'environnement",     en: "Nature & Environment" },
+  { fr: "Les fêtes & les traditions",      en: "Holidays & Traditions" },
+  { fr: "Les directions & la géographie",  en: "Directions & Geography" },
+  { fr: "Révision — Mois 1 et 2",          en: "Review — Month 1 and 2" },
+  { fr: "Les médias & la presse",          en: "Media & News" },
+  { fr: "La culture & l'art",              en: "Culture & Art" },
+  { fr: "Les relations sociales",          en: "Social Relationships" },
+  { fr: "L'alimentation & la cuisine",     en: "Food & Cooking" },
+  { fr: "Les transports internationaux",   en: "International Transport" },
+  { fr: "Révision — Mois 3 et 4",          en: "Review — Month 3 and 4" },
+  { fr: "Expression avancée",              en: "Advanced Expression" },
+  { fr: "Grammaire avancée A2+",           en: "Advanced Grammar A2+" },
+  { fr: "Révision finale — Vers B1",       en: "Final Review — Towards B1" },
+];
+
+const MONTH_NAMES_FR = ["Mois 1","Mois 2","Mois 3","Mois 4","Mois 5","Mois 6"];
+const MONTH_NAMES_AR = ["الشهر الأول","الشهر الثاني","الشهر الثالث","الشهر الرابع","الشهر الخامس","الشهر السادس"];
+const TOTAL_DAYS = 180;
+const STORAGE_KEY = "lang_tracker_6m_clean";
+
+function getDateForDay(startDate, dayIndex) {
+  const d = new Date(startDate);
+  d.setDate(d.getDate() + dayIndex);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${d.getFullYear()}`;
+}
+
+function getCalendarMonthLabel(startDate, monthIndex) {
+  const d = new Date(startDate);
+  d.setDate(d.getDate() + monthIndex * 30);
+  return d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+}
+
+function getWeekIndex(dayNum) {
+  return Math.min(Math.floor((dayNum - 1) / 7), WEEKLY_THEMES.length - 1);
+}
+
+function SixMonthTracker() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const [checked, setChecked] = useState({});
+  const [view, setView] = useState("calendar");
+  const [activeMonth, setActiveMonth] = useState(0);
+  const [expandedDay, setExpandedDay] = useState(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setChecked(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const toggle = (dayNum, lang, skillId) => {
+    const k = `${dayNum}_${lang}_${skillId}`;
+    setChecked(prev => {
+      const next = { ...prev, [k]: !prev[k] };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const isChecked = (dayNum, lang, skillId) => !!checked[`${dayNum}_${lang}_${skillId}`];
+
+  const dayProgress = (dayNum) => {
+    let count = 0;
+    SKILLS.fr.forEach(s => { if (isChecked(dayNum, "fr", s.id)) count++; });
+    SKILLS.en.forEach(s => { if (isChecked(dayNum, "en", s.id)) count++; });
+    return { done: count, total: SKILLS.fr.length + SKILLS.en.length };
+  };
+
+  const allDays = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
+  const totalTasks = TOTAL_DAYS * (SKILLS.fr.length + SKILLS.en.length);
+  const doneTasks = Object.values(checked).filter(Boolean).length;
+  const globalPct = Math.round((doneTasks / totalTasks) * 100);
+
+  const monthStats = Array.from({ length: 6 }, (_, m) => {
+    let done = 0, total = 0, completedDays = 0;
+    for (let d = m * 30 + 1; d <= (m + 1) * 30; d++) {
+      const dp = dayProgress(d);
+      done += dp.done; total += dp.total;
+      if (dp.done === dp.total) completedDays++;
+    }
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0, completedDays };
+  });
+
+  const monthDays = Array.from({ length: 30 }, (_, i) => activeMonth * 30 + i + 1);
+  const weeks = Array.from({ length: 5 }, (_, w) => monthDays.slice(w * 7, w * 7 + 7));
+
+  const SkillRow = ({ dayNum, lang, skill }) => {
+    const weekIdx = getWeekIndex(dayNum);
+    const lessons = lang === "fr" ? LESSONS_FR : LESSONS_EN;
+    const lesson = lessons[weekIdx] || lessons[0];
+    const title = lesson[skill.id] || skill.label;
+    const dur = DURATIONS[lang][skill.id];
+    const done = isChecked(dayNum, lang, skill.id);
+    return (
+      <label style={{
+        display: "grid",
+        gridTemplateColumns: "16px 1fr",
+        gap: "0.4rem",
+        cursor: "pointer",
+        padding: "0.3rem 0.4rem",
+        borderRadius: "0.4rem",
+        background: done ? "rgba(255,255,255,0.04)" : "transparent",
+        transition: "background 0.15s",
+        direction: "ltr",
+      }}>
+        <input type="checkbox" checked={done} onChange={() => toggle(dayNum, lang, skill.id)}
+          style={{ accentColor: skill.color, width: 13, height: 13, cursor: "pointer", marginTop: 2, flexShrink: 0 }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" }}>
+          {/* Row 1: icon + label + duration */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.25rem" }}>
+            <span style={{
+              fontSize: "0.7rem",
+              color: done ? "#94a3b8" : "#cbd5e1",
+              fontWeight: 600,
+              textDecoration: done ? "line-through" : "none",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}>
+              {skill.icon} {skill.label}
+            </span>
+            <span style={{
+              fontSize: "0.55rem", color: "#334155",
+              background: "rgba(255,255,255,0.05)",
+              borderRadius: 3, padding: "1px 4px",
+              whiteSpace: "nowrap", flexShrink: 0,
+            }}>⏱ {dur}m</span>
+          </div>
+          {/* Row 2: lesson title */}
+          <span style={{
+            fontSize: "0.6rem",
+            color: skill.color,
+            opacity: done ? 0.5 : 0.9,
+            lineHeight: 1.3,
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}>{title}</span>
+        </div>
+      </label>
+    );
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#080d1a", color: "#e2e8f0", fontFamily: "'Segoe UI', Tahoma, sans-serif", padding: "1.5rem 1rem", direction: "rtl" }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", justifyContent: "center", gap: "0.5rem", marginBottom: "0.4rem" }}>
+            <span style={{ fontSize: "2rem" }}>🇫🇷</span>
+            <span style={{ fontSize: "2rem" }}>🇬🇧</span>
+          </div>
+          <h1 style={{ fontSize: "clamp(1.3rem,3vw,2rem)", fontWeight: 800, margin: "0 0 0.25rem", background: "linear-gradient(90deg,#818cf8,#f472b6,#fbbf24)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            Programme 6 mois — Niveau A2
+          </h1>
+          <p style={{ color: "#475569", fontSize: "0.8rem", margin: 0 }}>
+            Début : {getDateForDay(today, 0)} &nbsp;→&nbsp; Fin : {getDateForDay(today, 179)}
+          </p>
+          <p style={{ color: "#334155", fontSize: "0.72rem", margin: "0.2rem 0 0" }}>🇫🇷 3h/jour &nbsp;•&nbsp; 🇬🇧 2h/jour</p>
+        </div>
+
+        {/* Global progress */}
+        <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "1rem", padding: "1rem 1.2rem", marginBottom: "1.2rem", display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center" }}>
+          <div style={{ flex: 1, minWidth: 180 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+              <span style={{ color: "#64748b", fontSize: "0.8rem" }}>Progression globale — 6 mois</span>
+              <span style={{ color: "#a78bfa", fontWeight: 700, fontSize: "0.85rem" }}>{globalPct}%</span>
+            </div>
+            <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 99, height: 10, overflow: "hidden" }}>
+              <div style={{ height: "100%", borderRadius: 99, width: `${globalPct}%`, background: "linear-gradient(90deg,#6366f1,#f472b6,#fbbf24)", transition: "width 0.5s" }} />
+            </div>
+          </div>
+          {[
+            { label: "Tâches faites", val: doneTasks, color: "#34d399" },
+            { label: "Restantes", val: totalTasks - doneTasks, color: "#f87171" },
+            { label: "Jours totaux", val: "180", color: "#94a3b8" },
+          ].map((s, i) => (
+            <div key={i} style={{ textAlign: "center", minWidth: 60 }}>
+              <div style={{ fontSize: "1.2rem", fontWeight: 800, color: s.color }}>{s.val}</div>
+              <div style={{ fontSize: "0.68rem", color: "#334155" }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Month pills */}
+        <div style={{ display: "flex", gap: "0.4rem", overflowX: "auto", paddingBottom: "0.5rem", marginBottom: "1rem" }}>
+          {Array.from({ length: 6 }, (_, m) => {
+            const ms = monthStats[m];
+            const isActive = activeMonth === m;
+            return (
+              <button key={m} onClick={() => { setActiveMonth(m); setView("calendar"); setExpandedDay(null); }}
+                style={{ flexShrink: 0, padding: "0.45rem 0.9rem", borderRadius: 99, border: "none", cursor: "pointer", fontWeight: 700, fontSize: "0.78rem", transition: "all 0.2s", background: isActive ? "linear-gradient(135deg,#6366f1,#8b5cf6)" : ms.pct === 100 ? "rgba(52,211,153,0.15)" : "rgba(255,255,255,0.06)", color: isActive ? "#fff" : ms.pct === 100 ? "#34d399" : "#94a3b8", boxShadow: isActive ? "0 0 16px rgba(99,102,241,0.4)" : "none" }}>
+                {MONTH_NAMES_FR[m]}{ms.pct > 0 && !isActive ? ` (${ms.pct}%)` : ""}{ms.pct === 100 && !isActive ? " ✅" : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: "0.4rem", marginBottom: "1.2rem" }}>
+          {[{ k: "calendar", l: "📅 Calendrier" }, { k: "stats", l: "📊 Statistiques" }].map(t => (
+            <button key={t.k} onClick={() => setView(t.k)} style={{ padding: "0.45rem 1rem", borderRadius: 99, border: "none", cursor: "pointer", fontWeight: 600, fontSize: "0.82rem", background: view === t.k ? "rgba(99,102,241,0.25)" : "rgba(255,255,255,0.05)", color: view === t.k ? "#a78bfa" : "#64748b", borderBottom: view === t.k ? "2px solid #6366f1" : "2px solid transparent" }}>{t.l}</button>
+          ))}
+        </div>
+
+        {/* CALENDAR */}
+        {view === "calendar" && (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", padding: "0.7rem 1rem", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: "0.8rem" }}>
+              <div>
+                <span style={{ color: "#818cf8", fontWeight: 700 }}>{MONTH_NAMES_AR[activeMonth]} — {MONTH_NAMES_FR[activeMonth]}</span>
+                <span style={{ color: "#475569", fontSize: "0.75rem", marginRight: "0.5rem" }}>({getCalendarMonthLabel(today, activeMonth)})</span>
+              </div>
+              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <span style={{ color: "#34d399", fontSize: "0.78rem", fontWeight: 700 }}>{monthStats[activeMonth].completedDays}/30 ✅</span>
+                <span style={{ background: "rgba(167,139,250,0.15)", color: "#a78bfa", borderRadius: 99, padding: "0.2rem 0.6rem", fontSize: "0.75rem", fontWeight: 700 }}>{monthStats[activeMonth].pct}%</span>
+              </div>
+            </div>
+
+            {weeks.map((wDays, wIdx) => {
+              const globalWeekIdx = activeMonth * 4 + wIdx;
+              const theme = WEEKLY_THEMES[Math.min(globalWeekIdx, WEEKLY_THEMES.length - 1)];
+              let wDone = 0, wTotal = 0;
+              wDays.forEach(d => { const dp = dayProgress(d); wDone += dp.done; wTotal += dp.total; });
+              const wPct = wTotal ? Math.round((wDone / wTotal) * 100) : 0;
+              return (
+                <div key={wIdx} style={{ marginBottom: "1.2rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem", padding: "0.4rem 0.75rem", borderRight: "3px solid #4f46e5" }}>
+                    <div style={{ fontSize: "0.78rem" }}>
+                      <span style={{ color: "#6366f1", fontWeight: 700 }}>Semaine {activeMonth * 4 + wIdx + 1}</span>
+                      <span style={{ color: "#334155", marginRight: "0.4rem" }}> — 🇫🇷 {theme.fr}</span>
+                      <span style={{ color: "#334155" }}>| 🇬🇧 {theme.en}</span>
+                    </div>
+                    <span style={{ fontSize: "0.72rem", color: wPct === 100 ? "#34d399" : "#475569", fontWeight: 700 }}>{wPct}%</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "0.5rem" }}>
+                    {wDays.map(dayNum => {
+                      const dp = dayProgress(dayNum);
+                      const isExpanded = expandedDay === dayNum;
+                      const isDone = dp.done === dp.total;
+                      const thisDayDate = new Date(today);
+                      thisDayDate.setDate(thisDayDate.getDate() + dayNum - 1);
+                      const isActualToday = thisDayDate.toDateString() === new Date().toDateString();
+                      return (
+                        <div key={dayNum} style={{ background: isDone ? "rgba(52,211,153,0.08)" : isActualToday ? "rgba(99,102,241,0.1)" : "rgba(255,255,255,0.03)", border: `1px solid ${isDone ? "rgba(52,211,153,0.3)" : isActualToday ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.06)"}`, borderRadius: "0.75rem", overflow: "hidden", transition: "all 0.2s", boxShadow: isActualToday ? "0 0 12px rgba(99,102,241,0.2)" : "none" }}>
+                          <button onClick={() => setExpandedDay(isExpanded ? null : dayNum)}
+                            style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "0.55rem 0.65rem", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1px" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                                {isDone && <span style={{ fontSize: "0.7rem" }}>✅</span>}
+                                {isActualToday && !isDone && <span style={{ fontSize: "0.7rem" }}>📍</span>}
+                                <span style={{ color: isActualToday ? "#a78bfa" : "#e2e8f0", fontWeight: 700, fontSize: "0.82rem" }}>Jour {dayNum}</span>
+                              </div>
+                              <span style={{ color: "#334155", fontSize: "0.6rem", lineHeight: 1 }}>{getDateForDay(today, dayNum - 1)}</span>
+                            </div>
+                            <span style={{ fontSize: "0.65rem", fontWeight: 700, paddingTop: "2px", color: dp.done === 0 ? "#334155" : dp.done === dp.total ? "#34d399" : "#fbbf24" }}>{dp.done}/{dp.total}</span>
+                          </button>
+                          <div style={{ height: 3, background: "rgba(255,255,255,0.05)", margin: "0 0.65rem 0.4rem" }}>
+                            <div style={{ height: "100%", width: `${dp.total ? (dp.done / dp.total) * 100 : 0}%`, background: dp.done === dp.total ? "#34d399" : "linear-gradient(90deg,#818cf8,#f472b6)", borderRadius: 99, transition: "width 0.3s" }} />
+                          </div>
+                          {isExpanded && (
+                            <div style={{ padding: "0.3rem 0.65rem 0.7rem" }}>
+                              <div style={{ marginBottom: "0.6rem", paddingBottom: "0.5rem", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+                                <div style={{ color: "#3b82f6", fontSize: "0.62rem", fontWeight: 700, marginBottom: "0.3rem", display: "flex", justifyContent: "space-between" }}>
+                                  <span>🇫🇷 Français</span><span style={{ color: "#334155" }}>3h / jour</span>
+                                </div>
+                                {SKILLS.fr.map(s => <SkillRow key={s.id} dayNum={dayNum} lang="fr" skill={s} />)}
+                              </div>
+                              <div>
+                                <div style={{ color: "#ef4444", fontSize: "0.62rem", fontWeight: 700, marginBottom: "0.3rem", display: "flex", justifyContent: "space-between" }}>
+                                  <span>🇬🇧 English</span><span style={{ color: "#334155" }}>2h / jour</span>
+                                </div>
+                                {SKILLS.en.map(s => <SkillRow key={s.id} dayNum={dayNum} lang="en" skill={s} />)}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* STATS */}
+        {view === "stats" && (
+          <div style={{ display: "grid", gap: "1rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "0.7rem" }}>
+              {[
+                { icon: "✅", label: "Jours complétés", val: allDays.filter(d => { const dp = dayProgress(d); return dp.done === dp.total; }).length, color: "#34d399" },
+                { icon: "🔄", label: "Jours en cours",  val: allDays.filter(d => { const dp = dayProgress(d); return dp.done > 0 && dp.done < dp.total; }).length, color: "#fbbf24" },
+                { icon: "⏳", label: "Non commencés",   val: allDays.filter(d => dayProgress(d).done === 0).length, color: "#f87171" },
+                { icon: "🏆", label: "Score global",    val: `${globalPct}%`, color: "#a78bfa" },
+              ].map((c, i) => (
+                <div key={i} style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "0.8rem", padding: "0.9rem", textAlign: "center" }}>
+                  <div style={{ fontSize: "1.4rem", marginBottom: "0.2rem" }}>{c.icon}</div>
+                  <div style={{ fontSize: "1.3rem", fontWeight: 800, color: c.color }}>{c.val}</div>
+                  <div style={{ fontSize: "0.68rem", color: "#334155", marginTop: "0.15rem" }}>{c.label}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "1rem", padding: "1.1rem" }}>
+              <h3 style={{ margin: "0 0 1rem", color: "#a78bfa", fontSize: "0.9rem" }}>📅 Progression par mois</h3>
+              {monthStats.map((ms, i) => (
+                <div key={i} style={{ marginBottom: "0.9rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.3rem" }}>
+                    <span style={{ fontSize: "0.8rem", color: "#94a3b8" }}>{MONTH_NAMES_FR[i]} — {getCalendarMonthLabel(today, i)}</span>
+                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: ms.pct === 100 ? "#34d399" : "#e2e8f0" }}>{ms.completedDays}/30 • {ms.pct}%</span>
+                  </div>
+                  <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 99, height: 8 }}>
+                    <div style={{ height: "100%", borderRadius: 99, width: `${ms.pct}%`, background: ms.pct === 100 ? "#34d399" : i < 2 ? "#818cf8" : i < 4 ? "#f472b6" : "#fbbf24", transition: "width 0.5s" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              {[
+                { lang: "fr", title: "🇫🇷 Compétences — Français", skills: SKILLS.fr, borderColor: "rgba(96,165,250,0.2)" },
+                { lang: "en", title: "🇬🇧 Skills — English", skills: SKILLS.en, borderColor: "rgba(248,113,113,0.2)" },
+              ].map(({ lang, title, skills, borderColor }) => (
+                <div key={lang} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${borderColor}`, borderRadius: "1rem", padding: "1rem" }}>
+                  <h3 style={{ margin: "0 0 0.9rem", color: lang === "fr" ? "#60a5fa" : "#f87171", fontSize: "0.85rem" }}>{title}</h3>
+                  {skills.map(s => {
+                    const done = allDays.filter(d => isChecked(d, lang, s.id)).length;
+                    const pctS = Math.round((done / TOTAL_DAYS) * 100);
+                    return (
+                      <div key={s.id} style={{ marginBottom: "0.65rem" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.2rem" }}>
+                          <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>{s.icon} {s.label}</span>
+                          <span style={{ fontSize: "0.68rem", color: "#475569" }}>⏱ {DURATIONS[lang][s.id]}min</span>
+                          <span style={{ fontSize: "0.72rem", color: s.color, fontWeight: 700 }}>{done}/180</span>
+                        </div>
+                        <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 99, height: 6 }}>
+                          <div style={{ height: "100%", borderRadius: 99, width: `${pctS}%`, background: s.color, transition: "width 0.4s" }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p style={{ textAlign: "center", color: "#1e293b", fontSize: "0.68rem", marginTop: "2rem" }}>
+          A2 → B1 🌟 Bonne chance • Good luck
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<SixMonthTracker />);
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js")
+          .then(r => console.log("SW:", r.scope))
+          .catch(e => console.log("SW err:", e));
+      });
+    }
+    let deferredPrompt;
+    const banner = document.getElementById("install-banner");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      banner.classList.add("visible");
+    });
+    banner.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      banner.classList.remove("visible");
+    });
+    window.addEventListener("appinstalled", () => {
+      banner.classList.remove("visible");
+    });
+  </script>
+</body>
+</html>
